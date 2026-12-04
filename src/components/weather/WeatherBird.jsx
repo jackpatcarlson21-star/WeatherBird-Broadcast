@@ -1,15 +1,27 @@
 import React from 'react';
+import { IS_CHRISTMAS } from '../../utils/constants';
 
 const PixelBird = ({ bodyColor = '#00FFFF' }) => (
   <svg
-    viewBox="0 0 32 32"
+    viewBox={IS_CHRISTMAS ? '0 -8 32 40' : '0 0 32 32'}
     width="64"
-    height="64"
+    height={IS_CHRISTMAS ? '80' : '64'}
     style={{ imageRendering: 'pixelated' }}
     xmlns="http://www.w3.org/2000/svg"
     role="img"
     aria-label="WeatherBird mascot"
   >
+    {/* Santa hat - tapers up then flops right, ending in a pom-pom */}
+    {IS_CHRISTMAS && (
+      <>
+        <rect x="9" y="2" width="14" height="2" fill="#FFFFFF" />
+        <rect x="12" y="0" width="8" height="2" fill="#DC2626" />
+        <rect x="14" y="-2" width="6" height="2" fill="#DC2626" />
+        <rect x="17" y="-4" width="5" height="2" fill="#DC2626" />
+        <rect x="20" y="-6" width="4" height="2" fill="#DC2626" />
+        <rect x="22" y="-8" width="4" height="4" fill="#FFFFFF" />
+      </>
+    )}
     {/* Head */}
     <rect x="12" y="4" width="8" height="2" fill={bodyColor} />
     <rect x="10" y="6" width="12" height="2" fill={bodyColor} />

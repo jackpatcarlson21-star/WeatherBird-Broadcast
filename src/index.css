@@ -119,6 +119,30 @@ html, body, #root {
 .temp-hot { color: #FB923C; }
 .temp-extreme { color: #EF4444; }
 
+/* ===== Christmas String Lights ===== */
+.christmas-lights {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  height: 10px;
+  background: #042f0a;
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.christmas-bulb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: bulb-twinkle 1.6s ease-in-out infinite;
+}
+
+@keyframes bulb-twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1); }
+  50% { opacity: 0.35; filter: brightness(0.6); }
+}
+
 /* ===== Skeleton Shimmer ===== */
 .skeleton {
   background: linear-gradient(

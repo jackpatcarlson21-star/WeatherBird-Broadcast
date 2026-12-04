@@ -1,5 +1,5 @@
 import React from 'react';
-import { DARK_BLUE, NAVY_BLUE, BRIGHT_CYAN } from '../../utils/constants';
+import { DARK_BLUE, NAVY_BLUE, BRIGHT_CYAN, IS_CHRISTMAS } from '../../utils/constants';
 import { getWeatherDescription, formatTime, getAQIInfo } from '../../utils/helpers';
 
 const BirdIcon = () => (
@@ -61,6 +61,11 @@ const Footer = ({ current, daily, locationName, alerts, aqiData }) => {
       <span className="text-cyan-300">{baseText}</span>
       <BirdIcon />
       <span className="text-cyan-300"> THANK YOU FOR USING WEATHERBIRD! </span>
+      {IS_CHRISTMAS && (
+        <span style={{ color: '#FFD700' }} className="font-bold">
+          {' \u{1F384} MERRY CHRISTMAS FROM WEATHERBIRD! \u{1F384} ::: '}
+        </span>
+      )}
       <BirdIcon />
       <span className="text-cyan-300"> ::: </span>
     </span>

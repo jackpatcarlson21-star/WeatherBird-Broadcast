@@ -16,16 +16,26 @@ export const SCREENS = {
   GARDEN: 'GARDEN',
 };
 
+// --- Christmas Theme ---
+// Device-local December triggers a festive palette swap. Most of the app
+// pulls its accent/background colors from the constants below, so this one
+// flag recolors headers, borders, and panels app-wide without touching
+// every component.
+export const IS_CHRISTMAS = new Date().getMonth() === 11;
+
 // --- Config ---
 export const INITIAL_LOCATION = { name: "Lawrenceburg, KY", lat: 38.0337, lon: -84.9966 };
-export const MUSIC_URL = "https://stream.zeno.fm/0r0xa792kwzuv";
+// MarksBeats: a free, public Icecast stream (icy-pub) of AI-generated ambient/
+// chillout Christmas music — swapped in for the December theme.
+const CHRISTMAS_MUSIC_URL = "https://radio.blankcdr.co.uk/listen/easyaimusic/easyaimusic_mob.mp3";
+export const MUSIC_URL = IS_CHRISTMAS ? CHRISTMAS_MUSIC_URL : "https://stream.zeno.fm/0r0xa792kwzuv";
 export const REFRESH_RATE_MS = 60000; // 60 seconds
 
 // --- Colors ---
-export const DARK_BLUE = '#003366';
-export const NAVY_BLUE = '#001122';
-export const BRIGHT_CYAN = '#00FFFF';
-export const MID_BLUE = '#0055AA';
+export const DARK_BLUE = IS_CHRISTMAS ? '#7A1220' : '#003366';
+export const NAVY_BLUE = IS_CHRISTMAS ? '#0B1F0F' : '#001122';
+export const BRIGHT_CYAN = IS_CHRISTMAS ? '#FFD700' : '#00FFFF';
+export const MID_BLUE = IS_CHRISTMAS ? '#5A1420' : '#0055AA';
 
 // --- Live Imagery URLs ---
 export const RADAR_URL = "https://radar.weather.gov/ridge/standard/CONUS_loop.gif";
