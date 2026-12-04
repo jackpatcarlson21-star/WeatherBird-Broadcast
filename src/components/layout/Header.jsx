@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Pause, MapPin, Volume2, VolumeX, Radio, Settings } from 'lucide-react';
-import { DARK_BLUE, NAVY_BLUE, BRIGHT_CYAN, IS_CHRISTMAS } from '../../utils/constants';
+import { DARK_BLUE, NAVY_BLUE, BRIGHT_CYAN } from '../../utils/constants';
 
 const getHeaderGradient = (weatherCode, night, sunrise, sunset, currentTime) => {
   // Check for golden hour (within 45 minutes of sunrise/sunset)
@@ -83,9 +83,7 @@ const Header = ({
     >
       <div className="flex flex-col">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-widest font-vt323">
-            {IS_CHRISTMAS && '\u{1F384} '}WEATHERBIRD{IS_CHRISTMAS && ' \u{1F384}'}
-          </h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-widest font-vt323">WEATHERBIRD</h1>
           {isTracking && (
             <span className="gps-badge flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-bold tracking-wider border border-green-500/60 bg-green-900/40 text-green-300 shrink-0">
               <span className="gps-dot w-2 h-2 rounded-full bg-green-500" />

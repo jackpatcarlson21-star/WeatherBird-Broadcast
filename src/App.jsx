@@ -17,13 +17,13 @@ L.Icon.Default.mergeOptions({
 // Firebase
 
 // Constants and utilities
-import { SCREENS, NAV_TABS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, IS_CHRISTMAS, getBroadcastSeconds, buildBroadcastPlaylist } from './utils/constants';
+import { SCREENS, NAV_TABS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, getBroadcastSeconds, buildBroadcastPlaylist } from './utils/constants';
 import { getWeatherApiUrl, getAirQualityUrl, getNWSAlertsUrl, getNWSPointsUrl } from './utils/api';
 import { isNight, getSevereAlertLevel, getSevereAlerts, getTornadoWarnings, getExpirationCountdown } from './utils/helpers';
 import useAutoLocation from './utils/useAutoLocation';
 
 // Components
-import { Header, Footer, Scanlines, TabNavigation, CRTPowerOn, ChristmasLights } from './components/layout';
+import { Header, Footer, Scanlines, TabNavigation, CRTPowerOn } from './components/layout';
 import { AppStatus, LocationModal, SettingsModal, ErrorBoundary, LoadingIndicator } from './components/common';
 import { WeatherBackground } from './components/weather';
 const IconTestPage = lazy(() => import('./components/weather/IconTestPage'));
@@ -554,16 +554,12 @@ const App = () => {
     }
   };
 
-  // December recolors the neon accent glow from cyan to gold, matching the
-  // BRIGHT_CYAN swap in constants.js.
-  const neonRgb = IS_CHRISTMAS ? '255, 215, 0' : '0, 255, 255';
-
   return (
     <div className="h-screen text-white font-vt323 antialiased flex flex-col overflow-hidden" style={{ backgroundColor: NAVY_BLUE }}>
       <style>{`
-        .shadow-neon-md { box-shadow: 0 0 10px 2px rgba(${neonRgb}, 0.5), 0 0 20px 5px rgba(${neonRgb}, 0.2); }
-        .shadow-neon-lg { box-shadow: 0 0 15px 3px rgba(${neonRgb}, 0.7), 0 0 30px 8px rgba(${neonRgb}, 0.4); }
-        .shadow-inner-neon { box-shadow: inset 0 0 8px rgba(${neonRgb}, 0.5); }
+        .shadow-neon-md { box-shadow: 0 0 10px 2px rgba(0, 255, 255, 0.5), 0 0 20px 5px rgba(0, 255, 255, 0.2); }
+        .shadow-neon-lg { box-shadow: 0 0 15px 3px rgba(0, 255, 255, 0.7), 0 0 30px 8px rgba(0, 255, 255, 0.4); }
+        .shadow-inner-neon { box-shadow: inset 0 0 8px rgba(0, 255, 255, 0.5); }
         @keyframes alertFlash {
           0%, 100% { opacity: 0; }
           50% { opacity: 0.3; }
@@ -655,9 +651,6 @@ const App = () => {
           </div>
         );
       })()}
-
-      {/* Christmas String Lights */}
-      {IS_CHRISTMAS && <ChristmasLights />}
 
       {/* Main Header */}
       <Header

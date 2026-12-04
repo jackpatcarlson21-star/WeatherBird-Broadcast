@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { IS_CHRISTMAS } from '../../utils/constants';
 
-// December recolors the radar sweep from cyan to gold, matching the rest of the theme.
-// The bird mascot itself stays blue year-round and just gets a santa hat.
-const GLOW_HEX = IS_CHRISTMAS ? '#FFD700' : '#00FFFF';
-const GLOW_RGB = IS_CHRISTMAS ? '255, 215, 0' : '0, 255, 255';
-const BG_COLOR = IS_CHRISTMAS ? '#02110a' : '#000f1a';
 const BIRD_HEX = '#00FFFF';
 const BIRD_RGB = '0, 255, 255';
 
@@ -120,7 +115,7 @@ const CRTPowerOn = ({ onComplete }) => {
       ctx.fillRect(0, 0, size, size);
 
       // Range rings
-      ctx.strokeStyle = `rgba(${GLOW_RGB}, 0.15)`;
+      ctx.strokeStyle = `rgba(${BIRD_RGB}, 0.15)`;
       ctx.lineWidth = 1;
       for (let r = 1; r <= 4; r++) {
         ctx.beginPath();
@@ -129,7 +124,7 @@ const CRTPowerOn = ({ onComplete }) => {
       }
 
       // Crosshairs
-      ctx.strokeStyle = `rgba(${GLOW_RGB}, 0.1)`;
+      ctx.strokeStyle = `rgba(${BIRD_RGB}, 0.1)`;
       ctx.beginPath();
       ctx.moveTo(cx, cy - radius);
       ctx.lineTo(cx, cy + radius);
@@ -145,8 +140,8 @@ const CRTPowerOn = ({ onComplete }) => {
         : (() => {
             // Fallback: draw sweep as a filled arc with gradient
             const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-            g.addColorStop(0, `rgba(${GLOW_RGB}, 0.3)`);
-            g.addColorStop(1, `rgba(${GLOW_RGB}, 0.05)`);
+            g.addColorStop(0, `rgba(${BIRD_RGB}, 0.3)`);
+            g.addColorStop(1, `rgba(${BIRD_RGB}, 0.05)`);
             return g;
           })();
 
@@ -159,8 +154,8 @@ const CRTPowerOn = ({ onComplete }) => {
       ctx.arc(0, 0, radius, -0.4, 0);
       ctx.closePath();
       const sweepGrad = ctx.createLinearGradient(0, 0, radius, 0);
-      sweepGrad.addColorStop(0, `rgba(${GLOW_RGB}, 0.25)`);
-      sweepGrad.addColorStop(1, `rgba(${GLOW_RGB}, 0.02)`);
+      sweepGrad.addColorStop(0, `rgba(${BIRD_RGB}, 0.25)`);
+      sweepGrad.addColorStop(1, `rgba(${BIRD_RGB}, 0.02)`);
       ctx.fillStyle = sweepGrad;
       ctx.fill();
 
@@ -168,7 +163,7 @@ const CRTPowerOn = ({ onComplete }) => {
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(radius, 0);
-      ctx.strokeStyle = `rgba(${GLOW_RGB}, 0.7)`;
+      ctx.strokeStyle = `rgba(${BIRD_RGB}, 0.7)`;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
@@ -219,13 +214,13 @@ const CRTPowerOn = ({ onComplete }) => {
       // Center dot
       ctx.beginPath();
       ctx.arc(cx, cy, 3, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${GLOW_RGB}, 0.8)`;
+      ctx.fillStyle = `rgba(${BIRD_RGB}, 0.8)`;
       ctx.fill();
 
       // Outer ring
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${GLOW_RGB}, 0.3)`;
+      ctx.strokeStyle = `rgba(${BIRD_RGB}, 0.3)`;
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -239,7 +234,7 @@ const CRTPowerOn = ({ onComplete }) => {
   if (phase === 'done') return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center" style={{ backgroundColor: BG_COLOR }}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center" style={{ backgroundColor: '#000f1a' }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
 
@@ -248,7 +243,7 @@ const CRTPowerOn = ({ onComplete }) => {
           100% { opacity: 0; }
         }
         .radar-glow {
-          filter: drop-shadow(0 0 20px rgba(${GLOW_RGB}, 0.3));
+          filter: drop-shadow(0 0 20px rgba(${BIRD_RGB}, 0.3));
         }
         .intro-fadeout {
           animation: fade-out 0.6s ease-out forwards;
@@ -285,7 +280,7 @@ const CRTPowerOn = ({ onComplete }) => {
               <rect x="16" y="18" width="2" height="2" fill="#FFA500"/><rect x="14" y="20" width="2" height="2" fill="#FFA500"/><rect x="18" y="20" width="2" height="2" fill="#FFA500"/>
             </svg>
             <div className="text-4xl sm:text-5xl font-bold text-white tracking-[0.2em]"
-                 style={{ fontFamily: 'VT323, monospace', textShadow: `0 0 20px rgba(${GLOW_RGB}, 0.8), 0 0 40px rgba(${GLOW_RGB}, 0.4)` }}>
+                 style={{ fontFamily: 'VT323, monospace', textShadow: `0 0 20px rgba(${BIRD_RGB}, 0.8), 0 0 40px rgba(${BIRD_RGB}, 0.4)` }}>
               WEATHERBIRD
             </div>
           </div>
@@ -295,7 +290,7 @@ const CRTPowerOn = ({ onComplete }) => {
       {/* Subtle grid overlay */}
       <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
         style={{
-          backgroundImage: `linear-gradient(rgba(${GLOW_RGB},1) 1px, transparent 1px), linear-gradient(90deg, rgba(${GLOW_RGB},1) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(rgba(${BIRD_RGB},1) 1px, transparent 1px), linear-gradient(90deg, rgba(${BIRD_RGB},1) 1px, transparent 1px)`,
           backgroundSize: '40px 40px',
         }}
       />

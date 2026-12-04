@@ -17,10 +17,8 @@ export const SCREENS = {
 };
 
 // --- Christmas Theme ---
-// Device-local December triggers a festive palette swap. Most of the app
-// pulls its accent/background colors from the constants below, so this one
-// flag recolors headers, borders, and panels app-wide without touching
-// every component.
+// Device-local December swaps the music station and puts a santa hat on the
+// bird mascot.
 export const IS_CHRISTMAS = new Date().getMonth() === 11;
 
 // Sidebar tabs, top to bottom. The keyboard arrows follow this order too.
@@ -74,10 +72,10 @@ export const MUSIC_URL = IS_CHRISTMAS ? CHRISTMAS_MUSIC_URL : "https://stream.ze
 export const REFRESH_RATE_MS = 60000; // 60 seconds
 
 // --- Colors ---
-export const DARK_BLUE = IS_CHRISTMAS ? '#7A1220' : '#003366';
-export const NAVY_BLUE = IS_CHRISTMAS ? '#0B1F0F' : '#001122';
-export const BRIGHT_CYAN = IS_CHRISTMAS ? '#FFD700' : '#00FFFF';
-export const MID_BLUE = IS_CHRISTMAS ? '#5A1420' : '#0055AA';
+export const DARK_BLUE = '#003366';
+export const NAVY_BLUE = '#001122';
+export const BRIGHT_CYAN = '#00FFFF';
+export const MID_BLUE = '#0055AA';
 
 // --- Live Imagery URLs ---
 export const RADAR_URL = "https://radar.weather.gov/ridge/standard/CONUS_loop.gif";
