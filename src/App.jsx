@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { AlertTriangle, X, Clock } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -15,12 +15,9 @@ L.Icon.Default.mergeOptions({
 });
 
 // Firebase
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'firebase/auth';
-import { getFirestore, doc, setDoc, onSnapshot } from 'firebase/firestore';
 
 // Constants and utilities
-import { SCREENS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, IS_CHRISTMAS } from './utils/constants';
+import { SCREENS, NAV_TABS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, IS_CHRISTMAS, getBroadcastSeconds, buildBroadcastPlaylist } from './utils/constants';
 import { getWeatherApiUrl, getAirQualityUrl, getNWSAlertsUrl, getNWSPointsUrl } from './utils/api';
 import { isNight, getSevereAlertLevel, getSevereAlerts, getTornadoWarnings, getExpirationCountdown } from './utils/helpers';
 import useAutoLocation from './utils/useAutoLocation';
@@ -63,19 +60,27 @@ const writeCache = (key, data) => {
   } catch { /* storage full or unavailable — cache is best-effort */ }
 };
 
-const SCREEN_ORDER = [
-  SCREENS.CONDITIONS, SCREENS.HOURLY, SCREENS.DAILY, SCREENS.RADAR,
-  SCREENS.SATELLITE, SCREENS.PRECIP, SCREENS.ALERTS, SCREENS.WWA,
-  SCREENS.SPC, SCREENS.TRIP_WEATHER, SCREENS.ALMANAC,
-  SCREENS.HURRICANE, SCREENS.MODELS, SCREENS.GARDEN,
-];
+// The last location the user picked (or GPS found), so a reload doesn't snap
+// back to the default town.
+const LOCATION_KEY = 'weatherbird-location';
+const readSavedLocation = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCATION_KEY));
+    const lat = parseFloat(saved?.lat);
+    const lon = parseFloat(saved?.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      return { name: saved.name || 'My Location', lat, lon };
+    }
+  } catch { /* corrupt or unavailable — fall through */ }
+  return INITIAL_LOCATION;
+};
+
+// Keyboard navigation steps through the sidebar tabs in the order shown.
+const NAV_ORDER = NAV_TABS.map(t => t.id);
 
 const App = () => {
   // --- State Hooks ---
-  const [db, setDb] = useState(null);
-  const [userId, setUserId] = useState(null);
-  const [isAuthReady, setIsAuthReady] = useState(false);
-  const [location, setLocation] = useState(INITIAL_LOCATION);
+  const [location, setLocation] = useState(readSavedLocation);
   const [weatherData, setWeatherData] = useState(() => readCache('weatherbird-weather-cache'));
   const [aqiData, setAqiData] = useState(() => readCache('weatherbird-aqi-cache'));
   const [isStaleData, setIsStaleData] = useState(() => !!readCache('weatherbird-weather-cache'));
@@ -95,14 +100,30 @@ const App = () => {
   const [volume, setVolume] = useState(0.5);
   const [currentScreen, setCurrentScreen] = useState(SCREENS.CONDITIONS);
   const [autoCycle, setAutoCycle] = useState(false);
-  const [cycleSpeed, setCycleSpeed] = useState(10);
+  const [cycleSpeed, setCycleSpeed] = useState(1); // multiplier on BROADCAST_SECONDS
   const [dismissedAlertIds, setDismissedAlertIds] = useState(new Set());
   const [dismissedTornadoModals, setDismissedTornadoModals] = useState(new Set());
   const [showAlertFlash, setShowAlertFlash] = useState(false);
 
   const [crtDone, setCrtDone] = useState(false);
   const lastAlertIdsRef = useRef('');
-  const pendingGpsLocationRef = useRef(null);
+  const autoCycleRef = useRef(autoCycle);
+  autoCycleRef.current = autoCycle;
+
+  // --- Broadcast Playlist ---
+  const hasAlerts = alerts.length > 0;
+  const hasWarning = getSevereAlertLevel(alerts) === 'warning';
+  const broadcastPlaylist = useMemo(
+    () => buildBroadcastPlaylist({ hasAlerts, hasWarning }),
+    [hasAlerts, hasWarning]
+  );
+  const screenDurationMs = getBroadcastSeconds(currentScreen) * cycleSpeed * 1000;
+
+  // Turning the broadcast on from a screen that isn't in the loop starts it at the top
+  const setBroadcast = (on) => {
+    setAutoCycle(on);
+    if (on) setCurrentScreen(cur => (broadcastPlaylist.includes(cur) ? cur : broadcastPlaylist[0]));
+  };
 
   // --- Alert Flash Timeout ---
   useEffect(() => {
@@ -113,88 +134,128 @@ const App = () => {
     if (severeLevel && currentAlertIds !== lastAlertIdsRef.current) {
       lastAlertIdsRef.current = currentAlertIds;
       setShowAlertFlash(true);
+      // A new warning interrupts the broadcast, like a real weather channel would
+      if (severeLevel === 'warning' && autoCycleRef.current) setCurrentScreen(SCREENS.ALERTS);
       const timeout = setTimeout(() => setShowAlertFlash(false), 3000);
       return () => clearTimeout(timeout);
     }
   }, [alerts, dismissedAlertIds]);
 
   // --- Auto-Cycle Effect ---
+  // Each screen gets its own time on air; a screen outside the loop (e.g. the
+  // alert screens after the alerts expire) hands off to the top of the loop.
   useEffect(() => {
     if (!autoCycle) return;
 
-    const interval = setInterval(() => {
+    const timeout = setTimeout(() => {
       setCurrentScreen(current => {
-        const i = SCREEN_ORDER.indexOf(current);
-        return SCREEN_ORDER[(i + 1) % SCREEN_ORDER.length];
+        const i = broadcastPlaylist.indexOf(current);
+        return broadcastPlaylist[(i + 1) % broadcastPlaylist.length];
       });
-    }, cycleSpeed * 1000);
+    }, screenDurationMs);
 
-    return () => clearInterval(interval);
-  }, [autoCycle, cycleSpeed]);
+    return () => clearTimeout(timeout);
+  }, [autoCycle, currentScreen, broadcastPlaylist, screenDurationMs]);
 
   // --- Keyboard Navigation ---
+  //   ← / →          previous / next screen
+  //   Home / End     first / last screen
+  //   ↑ / ↓          scroll the current screen a little
+  //   PgUp / PgDn    scroll the current screen by a page
+  //   Esc            close the settings / location modal
   useEffect(() => {
+    const isTypingTarget = (el) =>
+      el instanceof HTMLElement &&
+      (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+
+    const goToScreen = (pick) => {
+      setAutoCycle(false); // manual navigation takes over, same as clicking a tab
+      setCurrentScreen(current => {
+        // -1 when auto-cycle left us on a screen with no sidebar tab (PRECIP/WWA)
+        const next = pick(NAV_ORDER.indexOf(current));
+        if (next === SCREENS.ALERTS) setShowAlertFlash(false);
+        return next;
+      });
+    };
+
+    const scrollContent = (amount) => {
+      contentRef.current?.scrollBy({ top: amount, behavior: 'smooth' });
+    };
+
     const handleKeyDown = (e) => {
-      if (e.key === 'ArrowRight') {
-        setCurrentScreen(current => {
-          const i = SCREEN_ORDER.indexOf(current);
-          return SCREEN_ORDER[(i + 1) % SCREEN_ORDER.length];
-        });
-      } else if (e.key === 'ArrowLeft') {
-        setCurrentScreen(current => {
-          const i = SCREEN_ORDER.indexOf(current);
-          return SCREEN_ORDER[(i - 1 + SCREEN_ORDER.length) % SCREEN_ORDER.length];
-        });
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+
+      if (e.key === 'Escape') {
+        if (isSettingsOpen) setIsSettingsOpen(false);
+        else if (isModalOpen) setIsModalOpen(false);
+        return;
       }
+
+      // Leave keys alone while a modal is open, the user is typing, or a
+      // Leaflet map has focus (it uses the arrow keys to pan).
+      if (isSettingsOpen || isModalOpen) return;
+      if (isTypingTarget(e.target)) return;
+      if (e.target instanceof Element && e.target.closest('.leaflet-container')) return;
+
+      const n = NAV_ORDER.length;
+      const page = (contentRef.current?.clientHeight ?? 400) * 0.85;
+
+      switch (e.key) {
+        case 'ArrowRight': goToScreen(i => NAV_ORDER[(i + 1) % n]); break;
+        case 'ArrowLeft':  goToScreen(i => NAV_ORDER[i < 0 ? n - 1 : (i - 1 + n) % n]); break;
+        case 'Home':       goToScreen(() => NAV_ORDER[0]); break;
+        case 'End':        goToScreen(() => NAV_ORDER[n - 1]); break;
+        case 'ArrowDown':  scrollContent(80); break;
+        case 'ArrowUp':    scrollContent(-80); break;
+        case 'PageDown':   scrollContent(page); break;
+        case 'PageUp':     scrollContent(-page); break;
+        default: return;
+      }
+      e.preventDefault();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isSettingsOpen, isModalOpen]);
 
   // --- Auto-Scroll Effect (scrolls content panel during auto-cycle) ---
+  // Position is driven by elapsed time rather than per-frame steps, so it runs at
+  // the same speed on 60Hz and 120Hz screens, and the scroll height is re-read
+  // every frame so content that loads late (lazy tabs, images) still gets shown.
   useEffect(() => {
     if (!autoCycle) return;
 
-    // Reset scroll to top when screen changes
-    if (contentRef.current) {
-      contentRef.current.scrollTop = 0;
-    }
+    if (contentRef.current) contentRef.current.scrollTop = 0;
 
+    const pauseMs = 2000;     // hold at the top before scrolling
+    const endBufferMs = 1000; // hold at the bottom before the next screen
+    const scrollMs = Math.max(1000, screenDurationMs - pauseMs - endBufferMs);
+    const start = performance.now();
     let animationId;
-    let scrollPos = 0;
-    let pixelsPerFrame = 0.3;
-    const pauseMs = 2000;
 
-    const scroll = () => {
-      if (contentRef.current) {
-        const { scrollHeight, clientHeight } = contentRef.current;
-        const scrollable = scrollHeight - clientHeight;
-
-        // Calculate speed based on content length and remaining time
-        if (scrollable > 0 && pixelsPerFrame === 0.3) {
-          const scrollTimeMs = (cycleSpeed * 1000) - pauseMs - 1000; // leave 1s buffer at bottom
-          const framesAvailable = (scrollTimeMs / 1000) * 60; // ~60fps
-          pixelsPerFrame = Math.max(0.3, scrollable / framesAvailable);
-        }
-
-        if (scrollPos < scrollable) {
-          scrollPos += pixelsPerFrame;
-          contentRef.current.scrollTop = scrollPos;
+    const scroll = (now) => {
+      const progress = Math.min(1, Math.max(0, (now - start - pauseMs) / scrollMs));
+      const el = contentRef.current;
+      if (el) {
+        const scrollable = el.scrollHeight - el.clientHeight;
+        // Screens can mark one element (e.g. the radar map) with data-broadcast-focus;
+        // it's held centered instead of scrolling past it. Re-centered every frame
+        // so it stays put while images load in.
+        const focus = el.querySelector('[data-broadcast-focus]');
+        if (focus) {
+          const box = el.getBoundingClientRect();
+          const f = focus.getBoundingClientRect();
+          const target = el.scrollTop + (f.top - box.top) - (box.height - f.height) / 2;
+          el.scrollTop = Math.min(Math.max(0, target), Math.max(0, scrollable));
+        } else if (scrollable > 0) {
+          el.scrollTop = scrollable * progress;
         }
       }
-      animationId = requestAnimationFrame(scroll);
+      if (progress < 1) animationId = requestAnimationFrame(scroll);
     };
+    animationId = requestAnimationFrame(scroll);
 
-    // 2 second pause before scrolling starts
-    const timeout = setTimeout(() => {
-      animationId = requestAnimationFrame(scroll);
-    }, pauseMs);
-
-    return () => {
-      clearTimeout(timeout);
-      cancelAnimationFrame(animationId);
-    };
-  }, [autoCycle, currentScreen, cycleSpeed]);
+    return () => cancelAnimationFrame(animationId);
+  }, [autoCycle, currentScreen, screenDurationMs]);
 
 
   const [savedLocations, setSavedLocations] = useState(() => {
@@ -230,89 +291,23 @@ const App = () => {
   // --- Refs ---
   const audioRef = useRef(null);
   const weatherIntervalRef = useRef(null);
-  const initialLoadRef = useRef(true);
   const contentRef = useRef(null);
   const hasWeatherDataRef = useRef(!!weatherData);
   const lastFetchTimeRef = useRef(0);
-
-  // --- Auth and Firebase Initialization ---
-  useEffect(() => {
-    let authSettled = false;
-
-    try {
-      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-
-      if (!Object.keys(firebaseConfig).length) {
-        console.log("Running in standalone mode (no Firebase)");
-        setUserId(crypto.randomUUID());
-        setIsAuthReady(true);
-        return;
-      }
-
-      const app = initializeApp(firebaseConfig);
-      const newAuth = getAuth(app);
-      const newDb = getFirestore(app);
-
-      // On mobile PWAs, signInAnonymously can hang indefinitely if the network
-      // isn't ready at launch. After 8s with no response, fall back to standalone
-      // mode so the app isn't permanently stuck on the loading screen.
-      const authTimeoutId = setTimeout(() => {
-        if (!authSettled) {
-          authSettled = true;
-          console.warn("Firebase auth timed out — running without cloud sync");
-          setUserId(crypto.randomUUID());
-          setIsAuthReady(true);
-        }
-      }, 8000);
-
-      const unsubscribe = onAuthStateChanged(newAuth, async (user) => {
-        if (!user) {
-          try {
-            const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-            if (token) {
-              await signInWithCustomToken(newAuth, token);
-            } else {
-              await signInAnonymously(newAuth);
-            }
-          } catch (e) {
-            console.error("Firebase sign-in failed:", e);
-            setAppError("Authentication failed. Cannot load app.");
-          }
-        }
-        if (!authSettled) {
-          authSettled = true;
-          clearTimeout(authTimeoutId);
-          setDb(newDb);
-          setUserId(newAuth.currentUser?.uid || crypto.randomUUID());
-          setIsAuthReady(true);
-        }
-      });
-
-      return () => {
-        authSettled = true;
-        clearTimeout(authTimeoutId);
-        unsubscribe();
-      };
-    } catch (e) {
-      console.error("Firebase Initialization Error:", e);
-      setAppError("Application failed to initialize. See console for details.");
-    }
-  }, []);
 
   // --- Clock and Music Handler ---
   useEffect(() => {
     // Slow tick (60s) - only used for isNight; Header has its own 1s clock
     const clockTick = setInterval(() => setTime(new Date()), 60000);
+    return () => clearInterval(clockTick);
+  }, []);
 
+  useEffect(() => {
     if (!audioRef.current) {
       audioRef.current = new Audio(MUSIC_URL);
       audioRef.current.loop = true;
     }
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
-
-    return () => clearInterval(clockTick);
+    audioRef.current.volume = volume;
   }, [volume]);
 
   const toggleMusic = () => {
@@ -324,45 +319,6 @@ const App = () => {
     }
     setIsPlaying(prev => !prev);
   };
-
-  // --- Location Listener (Firestore) ---
-  useEffect(() => {
-    if (!db || !userId) return;
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-    const locationDocRef = doc(db, `artifacts/${appId}/users/${userId}/location_config`, 'current_location');
-
-    const unsubscribe = onSnapshot(locationDocRef, (docSnap) => {
-      // If GPS fired before Firebase was ready, save that location now instead of
-      // restoring the old Firestore location (which would overwrite the GPS fix).
-      if (pendingGpsLocationRef.current) {
-        const gpsLoc = pendingGpsLocationRef.current;
-        pendingGpsLocationRef.current = null;
-        console.log("Saving pending GPS location to Firestore:", gpsLoc.name);
-        setDoc(locationDocRef, gpsLoc).catch(e => console.error("Failed to save GPS location:", e));
-        return; // Don't overwrite state; snapshot will re-fire with the GPS location
-      }
-
-      if (docSnap.exists()) {
-        const savedLoc = docSnap.data();
-        setLocation({
-          name: savedLoc.name || INITIAL_LOCATION.name,
-          lat: parseFloat(savedLoc.lat) || INITIAL_LOCATION.lat,
-          lon: parseFloat(savedLoc.lon) || INITIAL_LOCATION.lon,
-        });
-        console.log("Location loaded from Firestore.");
-      } else if (initialLoadRef.current) {
-        console.log("No saved location found. Saving initial location to Firestore.");
-        setDoc(locationDocRef, INITIAL_LOCATION).catch(e => console.error("Failed to set initial location:", e));
-      }
-      initialLoadRef.current = false;
-    }, (error) => {
-      console.error("Error listening to location:", error);
-      setAppError("Failed to sync location data with server.");
-    });
-
-    return () => unsubscribe();
-  }, [db, userId]);
 
   // --- Weather Fetching Logic ---
   const fetchWeather = useCallback(async (loc) => {
@@ -478,22 +434,20 @@ const App = () => {
   }, [location.lat, location.lon, location.name]);
 
   useEffect(() => {
-    if (location.lat && location.lon && isAuthReady) {
+    if (location.lat && location.lon) {
       fetchAlerts();
     }
 
     const alertInterval = setInterval(() => {
       if (document.hidden) return; // don't poll while the tab is in the background
-      if (location.lat && location.lon && isAuthReady) fetchAlerts();
+      if (location.lat && location.lon) fetchAlerts();
     }, 120000);
 
     return () => clearInterval(alertInterval);
-  }, [location.lat, location.lon, isAuthReady, fetchAlerts]);
+  }, [location.lat, location.lon, fetchAlerts]);
 
   // --- Fetch Weather on Location Change & Set Interval ---
   useEffect(() => {
-    if (!isAuthReady) return;
-
     if (weatherIntervalRef.current) {
       clearInterval(weatherIntervalRef.current);
     }
@@ -510,12 +464,12 @@ const App = () => {
     return () => {
       if (weatherIntervalRef.current) clearInterval(weatherIntervalRef.current);
     };
-  }, [location, isAuthReady, fetchWeather, fetchAQI]);
+  }, [location, fetchWeather, fetchAQI]);
 
   // --- Catch-Up Refresh on Return to Tab ---
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.hidden || !isAuthReady) return;
+      if (document.hidden) return;
       // Skipped polls while hidden — refresh now if the data is over a minute old
       if (Date.now() - lastFetchTimeRef.current < 60000) return;
       fetchWeather(location);
@@ -524,7 +478,7 @@ const App = () => {
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [location, isAuthReady, fetchWeather, fetchAQI, fetchAlerts]);
+  }, [location, fetchWeather, fetchAQI, fetchAlerts]);
 
   // --- Location Save Handler ---
   const handleUnitsChange = (newUnits) => {
@@ -532,26 +486,14 @@ const App = () => {
     localStorage.setItem('weatherbird-units', JSON.stringify(newUnits));
   };
 
-  const handleLocationSave = useCallback(async (newLoc) => {
+  const handleLocationSave = useCallback((newLoc) => {
     localStorage.setItem('weatherbird-location-set', '1');
+    try {
+      localStorage.setItem(LOCATION_KEY, JSON.stringify(newLoc));
+    } catch { /* storage unavailable — location just won't survive a reload */ }
     setIsModalOpen(false);
-    if (db && userId) {
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-      const locationDocRef = doc(db, `artifacts/${appId}/users/${userId}/location_config`, 'current_location');
-      try {
-        await setDoc(locationDocRef, newLoc);
-        console.log("New location saved to Firestore.");
-      } catch (e) {
-        console.error("Failed to save new location:", e);
-        setAppError("Failed to save location to the database.");
-      }
-    } else {
-      // Firebase not ready yet — set state immediately and store for when Firestore attaches
-      pendingGpsLocationRef.current = newLoc;
-      setLocation(newLoc);
-      fetchWeather(newLoc);
-    }
-  }, [db, userId, fetchWeather]);
+    setLocation(newLoc); // the location effect below refetches weather and alerts
+  }, []);
 
   // --- Auto-Location Hook ---
   const { isTracking, trackingEnabled, setTrackingEnabled } = useAutoLocation(
@@ -596,7 +538,7 @@ const App = () => {
       case SCREENS.PRECIP:
         return <PrecipGraphTab hourly={hourly} isWeatherLoading={isWeatherLoading} />;
       case SCREENS.ALMANAC:
-        return <AlmanacTab location={location} userId={userId} />;
+        return <AlmanacTab location={location} />;
       case SCREENS.TRIP_WEATHER:
         return <TripWeatherTab location={location} />;
       case SCREENS.HURRICANE:
@@ -652,7 +594,7 @@ const App = () => {
       )}
 
       {/* App Status Modal */}
-      <AppStatus isLoading={isWeatherLoading} error={appError} isReady={isAuthReady} isAutoDetecting={false} />
+      <AppStatus isLoading={isWeatherLoading} error={appError} isAutoDetecting={false} />
 
       {/* Stale Data Badge — shown when displaying cached data that couldn't be refreshed */}
       {isStaleData && weatherData && (
@@ -728,7 +670,7 @@ const App = () => {
         volume={volume}
         setVolume={setVolume}
         autoCycle={autoCycle}
-        setAutoCycle={setAutoCycle}
+        setAutoCycle={setBroadcast}
         night={night}
         weatherCode={effectiveCurrentCode}
         sunrise={daily?.sunrise?.[0]}
