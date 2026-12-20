@@ -65,8 +65,10 @@ export const BROADCAST_SPEEDS = [[0.7, 'FAST'], [1, 'NORMAL'], [1.5, 'SLOW']];
 
 // --- Config ---
 export const INITIAL_LOCATION = { name: "Lawrenceburg, KY", lat: 38.0337, lon: -84.9966 };
-// SomaFM Vaporwaves: a free, public Icecast stream of vaporwave music.
-export const MUSIC_URL = "https://ice6.somafm.com/vaporwaves-128-mp3";
+// Nightride.FM: a free, public synthwave stream with no hotlink/referer block
+// (SomaFM's vaporwave stream 403s when loaded from another site, so that
+// didn't work here).
+export const MUSIC_URL = "https://stream.nightride.fm/nightride.mp3";
 export const REFRESH_RATE_MS = 60000; // 60 seconds
 
 // --- Colors ---
