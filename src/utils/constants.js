@@ -65,10 +65,8 @@ export const BROADCAST_SPEEDS = [[0.7, 'FAST'], [1, 'NORMAL'], [1.5, 'SLOW']];
 
 // --- Config ---
 export const INITIAL_LOCATION = { name: "Lawrenceburg, KY", lat: 38.0337, lon: -84.9966 };
-// MarksBeats: a free, public Icecast stream (icy-pub) of AI-generated ambient/
-// chillout Christmas music — swapped in for the December theme.
-const CHRISTMAS_MUSIC_URL = "https://radio.blankcdr.co.uk/listen/easyaimusic/easyaimusic_mob.mp3";
-export const MUSIC_URL = IS_CHRISTMAS ? CHRISTMAS_MUSIC_URL : "https://stream.zeno.fm/0r0xa792kwzuv";
+// SomaFM Vaporwaves: a free, public Icecast stream of vaporwave music.
+export const MUSIC_URL = "https://ice6.somafm.com/vaporwaves-128-mp3";
 export const REFRESH_RATE_MS = 60000; // 60 seconds
 
 // --- Colors ---
