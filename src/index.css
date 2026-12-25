@@ -74,24 +74,6 @@ html, body, #root {
 .particle-snow:nth-child(7) { left: 78%; animation-duration: 5.2s; animation-delay: 0.3s; }
 .particle-snow:nth-child(8) { left: 88%; animation-duration: 4.8s; animation-delay: 1.2s; }
 
-/* Decorative December flurry — same fall animation as .particle-snow, but
-   positioned independently so it still works alongside rain/other particles. */
-.particle-snow-festive {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.8);
-  border-radius: 50%;
-  animation: snow-fall linear infinite;
-  will-change: transform;
-  transform: translateZ(0);
-}
-.particle-snow-festive-1 { left: 10%; animation-duration: 6s; animation-delay: 0s; }
-.particle-snow-festive-2 { left: 32%; animation-duration: 7s; animation-delay: 1.8s; }
-.particle-snow-festive-3 { left: 50%; animation-duration: 5.5s; animation-delay: 0.9s; }
-.particle-snow-festive-4 { left: 70%; animation-duration: 6.5s; animation-delay: 2.4s; }
-.particle-snow-festive-5 { left: 90%; animation-duration: 7.5s; animation-delay: 1.2s; }
-
 .particle-star {
   position: absolute;
   width: 3px;

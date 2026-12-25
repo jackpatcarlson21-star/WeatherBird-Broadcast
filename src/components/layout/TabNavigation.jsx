@@ -1,14 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SCREENS, NAV_TABS, DARK_BLUE, BRIGHT_CYAN, MID_BLUE, IS_CHRISTMAS } from '../../utils/constants';
+import { SCREENS, NAV_TABS, DARK_BLUE, BRIGHT_CYAN, MID_BLUE } from '../../utils/constants';
 import { getSevereAlertLevel } from '../../utils/helpers';
-import { makeBulbs, BULB_TWINKLE_CSS } from '../../utils/christmasBulbs';
 
 // Tabs where an active watch/warning should bleed into the nav itself, so
 // urgency is visible without having to open the tab.
 const SEVERITY_AWARE_TABS = new Set([SCREENS.ALERTS, SCREENS.SPC]);
 const SEVERITY_COLOR = { warning: '#EF4444', watch: '#F97316' };
-
-const bulbs = makeBulbs(16);
 
 const TabNavigation = ({ currentTab, setTab, alerts = [] }) => {
   const severity = getSevereAlertLevel(alerts);
@@ -74,36 +71,9 @@ const TabNavigation = ({ currentTab, setTab, alerts = [] }) => {
 
   return (
     <div
-      className={`md:w-72 shrink-0 md:border-r-4 border-b-4 md:border-b-0 p-2 relative ${
-        IS_CHRISTMAS ? '' : 'shadow-neon-md'
-      }`}
-      style={{ backgroundColor: DARK_BLUE, borderColor: IS_CHRISTMAS ? '#2b2b2b' : BRIGHT_CYAN }}
+      className="md:w-72 shrink-0 md:border-r-4 border-b-4 md:border-b-0 shadow-neon-md p-2 relative"
+      style={{ backgroundColor: DARK_BLUE, borderColor: BRIGHT_CYAN }}
     >
-      {IS_CHRISTMAS && (
-        <>
-          <style>{BULB_TWINKLE_CSS}</style>
-          {/* Desktop: bulbs run down the right-edge divider */}
-          <div className="hidden md:flex absolute top-0 bottom-0 right-[-7px] w-[10px] flex-col items-center justify-between py-3 z-10 pointer-events-none">
-            {bulbs.map((bulb, i) => (
-              <span
-                key={i}
-                className="xmas-bulb w-[7px] h-[7px]"
-                style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }}
-              />
-            ))}
-          </div>
-          {/* Mobile: bulbs run across the bottom-edge divider (fewer, so they don't look crammed on a narrow screen) */}
-          <div className="flex md:hidden absolute left-0 right-0 bottom-[-7px] h-[10px] flex-row items-center justify-between px-3 z-10 pointer-events-none">
-            {bulbs.slice(0, 10).map((bulb, i) => (
-              <span
-                key={i}
-                className="xmas-bulb w-[7px] h-[7px]"
-                style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }}
-              />
-            ))}
-          </div>
-        </>
-      )}
       <div
         ref={listRef}
         className="flex md:flex-col overflow-x-auto md:overflow-y-auto whitespace-nowrap md:whitespace-normal h-full gap-1.5 md:gap-2 snap-x snap-mandatory md:snap-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
