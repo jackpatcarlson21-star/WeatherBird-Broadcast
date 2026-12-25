@@ -4,6 +4,7 @@ import { DARK_BLUE, NAVY_BLUE, BRIGHT_CYAN, IS_CHRISTMAS } from '../../utils/con
 
 // Heights for the icicle row hanging off the header's bottom edge.
 const ICICLE_HEIGHTS = [10, 16, 8, 20, 12, 18, 9, 14, 22, 11, 17, 8, 15, 19, 10, 13, 21, 9, 16, 12];
+const ICICLE_HEIGHTS_MOBILE = [10, 18, 9, 22, 12, 19, 8, 16, 11, 20];
 
 const getHeaderGradient = (weatherCode, night, sunrise, sunset, currentTime) => {
   // Check for golden hour (within 45 minutes of sunrise/sunset)
@@ -77,7 +78,7 @@ const Header = ({
 
   return (
     <header
-      className="p-4 flex justify-between items-center h-20 shrink-0 shadow-neon-lg z-10 relative"
+      className="p-4 flex justify-between items-center min-h-20 sm:h-20 shrink-0 shadow-neon-lg z-10 relative"
       style={{
         background: headerGradient,
         borderBottom: `4px solid ${BRIGHT_CYAN}`,
@@ -85,22 +86,37 @@ const Header = ({
       }}
     >
       {IS_CHRISTMAS && (
-        <div className="absolute left-0 right-0 bottom-0 flex items-start justify-between px-1 pointer-events-none" style={{ transform: 'translateY(100%)' }}>
-          {ICICLE_HEIGHTS.map((h, i) => (
-            <span
-              key={i}
-              style={{
-                width: '7px',
-                height: `${h}px`,
-                background: 'linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(165,224,255,0.3))',
-                clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
-              }}
-            />
-          ))}
-        </div>
+        <>
+          <div className="flex sm:hidden absolute left-0 right-0 bottom-0 items-start justify-between px-1 pointer-events-none" style={{ transform: 'translateY(100%)' }}>
+            {ICICLE_HEIGHTS_MOBILE.map((h, i) => (
+              <span
+                key={i}
+                style={{
+                  width: '7px',
+                  height: `${h}px`,
+                  background: 'linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(165,224,255,0.3))',
+                  clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                }}
+              />
+            ))}
+          </div>
+          <div className="hidden sm:flex absolute left-0 right-0 bottom-0 items-start justify-between px-1 pointer-events-none" style={{ transform: 'translateY(100%)' }}>
+            {ICICLE_HEIGHTS.map((h, i) => (
+              <span
+                key={i}
+                style={{
+                  width: '7px',
+                  height: `${h}px`,
+                  background: 'linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(165,224,255,0.3))',
+                  clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                }}
+              />
+            ))}
+          </div>
+        </>
       )}
       <div className="flex flex-col">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-widest font-vt323">WEATHERBIRD</h1>
           {isTracking && (
             <span className="gps-badge flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-bold tracking-wider border border-green-500/60 bg-green-900/40 text-green-300 shrink-0">
@@ -113,7 +129,8 @@ const Header = ({
               className="xmas-badge flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold tracking-wider border shrink-0"
               style={{ borderColor: '#ff3b3b', background: 'rgba(0,0,0,0.35)', color: '#fecaca' }}
             >
-              🎄 HOLIDAY BROADCAST
+              <span className="sm:hidden">🎄</span>
+              <span className="hidden sm:inline">🎄 HOLIDAY BROADCAST</span>
             </span>
           )}
         </div>

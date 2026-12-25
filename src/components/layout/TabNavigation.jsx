@@ -92,9 +92,9 @@ const TabNavigation = ({ currentTab, setTab, alerts = [] }) => {
               />
             ))}
           </div>
-          {/* Mobile: bulbs run across the bottom-edge divider */}
+          {/* Mobile: bulbs run across the bottom-edge divider (fewer, so they don't look crammed on a narrow screen) */}
           <div className="flex md:hidden absolute left-0 right-0 bottom-[-7px] h-[10px] flex-row items-center justify-between px-3 z-10 pointer-events-none">
-            {bulbs.map((bulb, i) => (
+            {bulbs.slice(0, 10).map((bulb, i) => (
               <span
                 key={i}
                 className="xmas-bulb w-[7px] h-[7px]"
