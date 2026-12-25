@@ -706,7 +706,7 @@ const App = () => {
       {/* Main Content Area */}
       <main className="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col md:flex-row gap-6 overflow-hidden">
         <TabNavigation currentTab={currentScreen} setTab={(tab) => { setAutoCycle(false); setCurrentScreen(tab); if (tab === SCREENS.ALERTS) setShowAlertFlash(false); }} alerts={alerts} />
-        <div className="flex-grow relative" style={IS_CHRISTMAS ? { padding: '7px' } : undefined}>
+        <div className="flex-grow min-h-0 relative" style={IS_CHRISTMAS ? { padding: '7px' } : undefined}>
           <div
             ref={contentRef}
             key={currentScreen}
