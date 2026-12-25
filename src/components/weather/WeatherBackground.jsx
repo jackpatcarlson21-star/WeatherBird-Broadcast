@@ -1,4 +1,5 @@
 import React from 'react';
+import { IS_CHRISTMAS } from '../../utils/constants';
 
 const WeatherBackground = ({ weatherCode, night }) => {
   const code = weatherCode || 0;
@@ -7,6 +8,9 @@ const WeatherBackground = ({ weatherCode, night }) => {
   const isRain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
   // Snow: codes 71-77, 85-86
   const isSnow = (code >= 71 && code <= 77) || (code >= 85 && code <= 86);
+  // December gets a light decorative flurry even when it isn't actually
+  // snowing (skip if real snow particles are already rendering).
+  const isFestiveSnow = IS_CHRISTMAS && !isSnow;
   // Clear night: stars
   const isStarry = code === 0 && night;
   // Cloudy: codes 1-3
@@ -41,6 +45,16 @@ const WeatherBackground = ({ weatherCode, night }) => {
           <div className="particle-snow" />
           <div className="particle-snow" />
           <div className="particle-snow" />
+        </>
+      )}
+
+      {isFestiveSnow && (
+        <>
+          <div className="particle-snow-festive particle-snow-festive-1" style={{ opacity: 0.5 }} />
+          <div className="particle-snow-festive particle-snow-festive-2" style={{ opacity: 0.5 }} />
+          <div className="particle-snow-festive particle-snow-festive-3" style={{ opacity: 0.5 }} />
+          <div className="particle-snow-festive particle-snow-festive-4" style={{ opacity: 0.5 }} />
+          <div className="particle-snow-festive particle-snow-festive-5" style={{ opacity: 0.5 }} />
         </>
       )}
 

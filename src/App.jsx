@@ -17,7 +17,8 @@ L.Icon.Default.mergeOptions({
 // Firebase
 
 // Constants and utilities
-import { SCREENS, NAV_TABS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, getBroadcastSeconds, buildBroadcastPlaylist } from './utils/constants';
+import { SCREENS, NAV_TABS, INITIAL_LOCATION, MUSIC_URL, REFRESH_RATE_MS, NAVY_BLUE, IS_CHRISTMAS, getBroadcastSeconds, buildBroadcastPlaylist } from './utils/constants';
+import { makeBulbs, BULB_TWINKLE_CSS } from './utils/christmasBulbs';
 import { getWeatherApiUrl, getAirQualityUrl, getNWSAlertsUrl, getNWSPointsUrl } from './utils/api';
 import { isNight, getSevereAlertLevel, getSevereAlerts, getTornadoWarnings, getExpirationCountdown } from './utils/helpers';
 import useAutoLocation from './utils/useAutoLocation';
@@ -27,6 +28,8 @@ import { Header, Footer, Scanlines, TabNavigation, CRTPowerOn } from './componen
 import { AppStatus, LocationModal, SettingsModal, ErrorBoundary, LoadingIndicator } from './components/common';
 import { WeatherBackground } from './components/weather';
 const IconTestPage = lazy(() => import('./components/weather/IconTestPage'));
+
+const mainScreenBulbs = makeBulbs(28);
 
 // Tabs are lazy-loaded so the initial bundle stays small; each chunk is fetched on first visit
 const AlertsTab = lazy(() => import('./components/tabs/AlertsTab'));
@@ -703,12 +706,48 @@ const App = () => {
       {/* Main Content Area */}
       <main className="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col md:flex-row gap-6 overflow-hidden">
         <TabNavigation currentTab={currentScreen} setTab={(tab) => { setAutoCycle(false); setCurrentScreen(tab); if (tab === SCREENS.ALERTS) setShowAlertFlash(false); }} alerts={alerts} />
-        <div ref={contentRef} key={currentScreen} className="tab-content-enter flex-grow overflow-auto">
-          <ErrorBoundary resetKey={currentScreen}>
-            <Suspense fallback={<LoadingIndicator />}>
-              {renderTabContent()}
-            </Suspense>
-          </ErrorBoundary>
+        <div className="flex-grow relative" style={IS_CHRISTMAS ? { padding: '7px' } : undefined}>
+          <div
+            ref={contentRef}
+            key={currentScreen}
+            className="tab-content-enter h-full overflow-auto"
+            style={IS_CHRISTMAS ? { border: '4px solid #2b2b2b', borderRadius: '0.5rem' } : undefined}
+          >
+            <ErrorBoundary resetKey={currentScreen}>
+              <Suspense fallback={<LoadingIndicator />}>
+                {renderTabContent()}
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+          {IS_CHRISTMAS && (
+            <>
+              <style>{BULB_TWINKLE_CSS}</style>
+              {/* Top edge */}
+              <div className="absolute top-0 left-3 right-3 h-[10px] flex flex-row items-center justify-between z-10 pointer-events-none">
+                {mainScreenBulbs.slice(0, 7).map((bulb, i) => (
+                  <span key={i} className="xmas-bulb w-[7px] h-[7px]" style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }} />
+                ))}
+              </div>
+              {/* Bottom edge */}
+              <div className="absolute bottom-0 left-3 right-3 h-[10px] flex flex-row items-center justify-between z-10 pointer-events-none">
+                {mainScreenBulbs.slice(7, 14).map((bulb, i) => (
+                  <span key={i} className="xmas-bulb w-[7px] h-[7px]" style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }} />
+                ))}
+              </div>
+              {/* Left edge */}
+              <div className="absolute left-0 top-3 bottom-3 w-[10px] flex flex-col items-center justify-between z-10 pointer-events-none">
+                {mainScreenBulbs.slice(14, 21).map((bulb, i) => (
+                  <span key={i} className="xmas-bulb w-[7px] h-[7px]" style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }} />
+                ))}
+              </div>
+              {/* Right edge */}
+              <div className="absolute right-0 top-3 bottom-3 w-[10px] flex flex-col items-center justify-between z-10 pointer-events-none">
+                {mainScreenBulbs.slice(21, 28).map((bulb, i) => (
+                  <span key={i} className="xmas-bulb w-[7px] h-[7px]" style={{ '--bulb-color': bulb.color, animationDelay: `${bulb.delay}s` }} />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </main>
 

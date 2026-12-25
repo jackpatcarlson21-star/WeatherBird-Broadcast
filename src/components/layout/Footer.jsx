@@ -63,7 +63,7 @@ const Footer = ({ current, daily, locationName, alerts, aqiData }) => {
       <span className="text-cyan-300"> THANK YOU FOR USING WEATHERBIRD! </span>
       {IS_CHRISTMAS && (
         <span className="text-cyan-300 font-bold">
-          {' ✝️✝️ MERRY CHRISTMAS FROM WEATHERBIRD ✝️✝️ ::: '}
+          {' 🎄❄️ MERRY CHRISTMAS FROM WEATHERBIRD ❄️🎄 ::: '}
         </span>
       )}
       <BirdIcon />
